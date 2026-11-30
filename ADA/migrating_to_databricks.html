@@ -50,8 +50,8 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-22883d1228546e9267704a1c86668128.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-d0171d4fed82e214d48926d7a604cbd1.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-3273ad82a585e533bd6ea053f59fe6c8.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-05a5a8ec0c3ca230e9819d2292a20604.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-9aeb619f80d24fc7701d2d5590f8ed63.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -766,6 +766,7 @@ cookieconsent.run({
 <ul>
 <li>For existing R code, change the database connection from SSMS to Databricks and continue to use RStudio, Positron or your preferred IDE for any coding.</li>
 <li>For SQL scripts, or where building new pipelines or workflows, consider migrating to code entirely in Databricks.</li>
+<li>For existing R code which is slow to run, consider translating it into Python in Databricks to take advantage of faster and more efficient compute types.</li>
 </ul>
 <hr>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -817,6 +818,7 @@ cookieconsent.run({
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>This approach moves all your code to the Databricks platform, so it sits alongside your data in the same environment. It is most suitable when: your code is primarily in SQL language, you want to fully utilise Databricks features and / or cloud compute, or you are building new pipelines.</p>
+<p>Alternatively, if you have existing R code that is slow to run in RStudio, you may want to consider translating it into Python in Databricks. While R code in Databricks can only be run on a personal compute cluster, which is generally about as fast as your own laptop, Python (and SQL) code can run on other, faster and more efficient compute types, which can noticeably speed up processing times.</p>
 <p>When moving code to Databricks, you have a couple of options for how you develop and run it. You can:</p>
 <ul>
 <li>Use <a href="../ADA/databricks_notebooks.html">Databricks notebooks</a></li>
@@ -839,7 +841,7 @@ cookieconsent.run({
 <h3 class="anchored" data-anchor-id="cons-1">Cons</h3>
 <ul>
 <li><strong>Security considerations</strong> Care is needed when sharing notebooks, as some users may see code outputs even if they don’t have access to underlying data</li>
-<li><strong>Learning and development time</strong> It may take more time to upskill in the Databricks platform</li>
+<li><strong>Learning and development time</strong> It may take more time to upskill in the Databricks platform, and translating R code to Python will take extra time and testing</li>
 </ul>
 </section>
 </div>
@@ -856,14 +858,14 @@ cookieconsent.run({
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Any SQL code, whether in standalone SQL scripts or embedded in R scripts, will need to be rewritten from T-SQL to Spark SQL syntax. This applies regardless of whether you are following Approach 1 or Approach 2, as either way the code is executed by Databricks which uses Spark SQL syntax. Databricks’ in-built AI assistant “Genie” can help with translating your code.</p>
+<p>Any SQL code, whether in standalone SQL scripts or embedded within R scripts, will need to be rewritten from T-SQL to Spark SQL syntax. This applies regardless of whether you are following Approach 1 or Approach 2, as in both cases the code will ultimately be executed in Databricks which uses Spark SQL. Databricks’ built-in AI assistant “Genie” can be a helpful tool for translating your code. The ADA team has also developed a <a href="https://analytical-data-access.education.gov.uk/sql-migrator" target="_blank">SQL translation tool</a> to help with this process.</p>
 </div>
 </div>
 <hr>
 </section>
 <section id="what-if-i-have-both-r-and-sql-code-in-my-current-process" class="level2">
 <h2 class="anchored" data-anchor-id="what-if-i-have-both-r-and-sql-code-in-my-current-process">What if I have both R and SQL code in my current process?</h2>
-<p>While we recommend Approach 1 for primarily R-based processes, and Approach 2 for SQL processes, it may be that your processes use a combination of these languages. If your workflow uses both R and SQL, you will likely need to use a blended approach to migration. You should weigh up your options and decide what is best for your process and team; this will depend on the context of your process, and your team skills and capacity. Options include:</p>
+<p>While we recommend Approach 1 for primarily R-based processes, and Approach 2 for SQL or Python processes, it may be that your processes use a combination of these languages. If your workflow uses both R and SQL, you will likely need to use a blended approach to migration. You should weigh up your options and decide what is best for your process and team; this will depend on the context of your process, and your team skills and capacity. Options include:</p>
 <hr>
 <section id="move-any-sql-code-into-databricks-and-run-r-code-from-rstudio-positron-other-ide" class="level3">
 <h3 class="anchored" data-anchor-id="move-any-sql-code-into-databricks-and-run-r-code-from-rstudio-positron-other-ide">Move any SQL code into Databricks and run R code from RStudio / Positron / other IDE</h3>
@@ -874,13 +876,13 @@ cookieconsent.run({
 <section id="move-all-r-and-sql-code-into-databricks" class="level3">
 <h3 class="anchored" data-anchor-id="move-all-r-and-sql-code-into-databricks">Move all R and SQL code into Databricks</h3>
 <hr>
-<p>This approach is best suited to processes you plan to automate using Databricks workflows or where keeping all processing in a single environment improves performance and reproducibility. It involves migrating all of your SQL and R code into the Databricks platform, executing it using notebooks or jobs.</p>
+<p>This approach is best suited to processes you plan to automate using Databricks workflows or where keeping all processing in a single environment improves performance and reproducibility. It involves migrating all of your SQL and R code into the Databricks platform, executing it using notebooks or jobs. If using this approach, it may also be beneficial to translate any R code to python, which can be run on faster compute types than the personal compute needed for R and can noticeably reduce run-times (see Approach 2 above).</p>
 <hr>
 </section>
 <section id="translate-any-sql-code-to-r-and-run-all-code-from-rstudio-positron-other-ide" class="level3">
 <h3 class="anchored" data-anchor-id="translate-any-sql-code-to-r-and-run-all-code-from-rstudio-positron-other-ide">Translate any SQL code to R and run all code from RStudio / Positron / other IDE</h3>
 <hr>
-<p>This approach is appropriate when your team primarily works in R and your SQL logic is not particularly complex or lengthy. It involves translating all existing SQL logic into R so that all your code is in the same language. The R code would then be run from RStudio / Positron / another IDE and would connect to the Databricks catalog to access the data as in Approach 1 above*.</p>
+<p>This approach is not generally recommended, as Databricks is well suited to SQL workloads, so rewriting your SQL to be Databricks-compatible (see the Translating T-SQL to Spark SQL note above) is usually the easiest option. If you do choose this approach, then it involves translating all existing SQL logic into R so that all your code is in the same language. The R code would then be run from RStudio / Positron / another IDE and would connect to the Databricks catalog to access the data as in Approach 1 above*.</p>
 <hr>
 </section>
 <section id="use-an-r-wrapper-function-for-sql-code-and-run-all-code-from-rstudio-positron-other-ide" class="level3">
