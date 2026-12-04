@@ -1,0 +1,257 @@
+---
+  title: "Example processes in databricks"
+---
+
+<p class="text-muted">
+
+This page provides guidance and example [snippets? library?] of best practice [techniques] for analytical processes being migrated to databricks.
+
+General principles that are useful to apply elsewhere
+
+</p>
+
+
+------------------------------------------------------------------------
+
+## ...
+
+Databricks can be used as the host of various analytical applications, we're likely to see greater and wider use of the platform as analysts get more comfortable with it etc...
+
+To provide analysts with guidance on establishing or migrating an analytical process to databricks, we have collated several examples that can be used for reference 
+
+## ... data processing and quality assurance using databricks workflows
+
+Here we provide an example of a data processing pipeline for a statistical publication that has been migrated to databricks. The original process involved manually updating and running a large number of SQL files to produce the outputs etc.
+
+During the migration process, steps were taken to simplify and automate the process.
+
+As is always the case, a comprehensive README / documentation etc - in this case also a detailed guidance document that explains the structure of the code, including how to set up the job the Jobs and Pipelines section of your databricks homepage.
+
+For context, we will describe how the actual data processing code works, to get from raw data to the EES outputs. The setup of the process is (broadly) as follows:
+
+Raw data is standardised, tables used to create views with common variable names that do not change between years. Variables are re-coded here to prevent code duplication across multuple output files etc.
+
+``` {SQL}
+-- ============================================================
+-- View: absence_current_year
+-- ============================================================
+
+CREATE OR REPLACE VIEW catalog_40_copper_dsag_su_abs_exc.dbo.vw_threeterm_4yo_fy AS
+
+SELECT
+    -- --------------------------------------------------------
+    -- Time identifiers  <<< YEAR UPDATE
+    -- --------------------------------------------------------
+    '202425'         AS time_period, -- <<< YEAR UPDATE
+    'Academic year'  AS time_identifier,
+    'Six half terms' AS year_breakdown,
+
+    -- --------------------------------------------------------
+    -- School identifiers
+    -- --------------------------------------------------------
+    LA_ab25                                                          AS old_la_code,
+    Estab_ab25                                                       AS estab,
+    LAEstab_ab25                                                     AS school_laestab,
+    URN_ab25                                                         AS school_urn,
+    COALESCE(CASE academy_status_12sep_ab25
+        WHEN 'Primary school'                                        THEN 'Primary school'
+        WHEN 'Secondary school'                                      THEN 'Secondary school'
+        WHEN '16-19 free school'                                     THEN 'Secondary school'
+        ELSE ''
+    END, '')                                                         AS academy_type,
+    COALESCE(date_format(academy_open_date_12sep_ab25,'dd/MM/yyyy'),'') AS academy_open_date,
+    COALESCE(All_through_ab25, '')                                   AS all_through,
+
+    -- --------------------------------------------------------
+    -- Core session and PA fields
+    -- --------------------------------------------------------
+    CAST(SessionsPossible_6HalfTerms_ab25 AS BIGINT)                 AS sess_possible,
+    OverallAbsence_6HalfTerms_ab25                                   AS sess_overall,
+    AuthorisedAbsence_6HalfTerms_ab25                                AS sess_authorised,
+    UnauthorisedAbsence_6HalfTerms_ab25                              AS sess_unauthorised,
+    PA10_exact_6HalfTerms_ab25                                       AS pa10,
+    PA50_exact_6HalfTerms_ab25                                       AS pa50,
+
+    -- --------------------------------------------------------
+    -- Termly absence reasons  <<< YEAR UPDATE (suffix only)
+    -- --------------------------------------------------------
+    -- Autumn
+    COALESCE(TermlyReasonI_Autumn_ab25,0) AS r_I_Autumn,
+    -- Spring
+    COALESCE(TermlyReasonI_Spring_ab25,0) AS r_I_Spring,
+    -- Summer
+    COALESCE(TermlyReasonI_Summer_ab25,0) AS r_I_Summer,
+    -- Summer6th
+    COALESCE(TermlyReasonI_Summer6th_ab25,0) AS r_I_Summer6th,
+
+    -- --------------------------------------------------------
+    -- Per-reason 4-term totals  <<< YEAR UPDATE (suffix only)
+    -- Each reason computed exactly once; downstream files
+    -- reference r_* by name rather than repeating the 4-term
+    -- ISNULL expressions.
+    -- --------------------------------------------------------
+    COALESCE(TermlyReasonI_Autumn_ab25,0) + COALESCE(TermlyReasonI_Spring_ab25,0) + COALESCE(TermlyReasonI_Summer_ab25,0) + COALESCE(TermlyReasonI_Summer6th_ab25,0)  AS r_I,
+
+FROM catalog_40_copper_dsag_su_abs_exc.dbo.absence_3term_2425  -- <<< YEAR UPDATE
+;
+```
+
+The views are used as input data for transformations code, where specific breakdowns and statistics are calculated for the current academic year.
+
+The final EES outputs are created by combining combining the current year with previous years etc in 'outputs' files
+
+Quality assurance?
+
+
+
+The data production process is run as a Databricks Job using a series of notebooks
+
+The job 
+
+The notebooks are structured (broadly) as follows:
+
+
+
+Guidance
+
+To allow new users to understand, maintain, and develop the pipeline, comprehensive documentation is provided via both a README file and a Guidance notebook detailing how to run the Databricks Job.
+
+As databricks jobs are not stored in the repository alongside the code that underlies the process, we need to find a way to programatically set up the job for a new user. I think there are several ways to do this, as we can use notebooks (as covered in the analysts guide). Here, we use YAML code to define the job, which is probably copied from the original one that gets made manually, and then can be copied in the 'Set up as YAML' option to get an identical job in a diff account
+
+YAML file containing parameters of the job etc, which can be copied to create the job in a new users Databricks whatever it's called, e.g. this:
+
+``` yaml
+resources:
+  jobs:
+    Transformations_and_Outputs:
+      name: Transformations and Outputs
+      tasks:
+        - task_key: Set_Up_Parameters
+          notebook_task:
+            notebook_path: workflows/Set_Up_Parameters.ipynb
+            source: GIT
+          environment_key: Default
+        - task_key: Run_SQL_Transformations
+          depends_on:
+            - task_key: Set_Up_Workspace_and_Pull_Out_SQL_Files
+          notebook_task:
+            notebook_path: workflows/Run_SQL_Transformations.ipynb
+            source: GIT
+          environment_key: Default
+        - task_key: Run_QA_Transformations
+          depends_on:
+            - task_key: Run_SQL_Transformations
+          notebook_task:
+            notebook_path: workflows/Run_QA_Transformations.ipynb
+            source: GIT
+          existing_cluster_id: 1007-195847-jncw3gz6
+        - task_key: Run_SQL_Outputs
+          depends_on:
+            - task_key: Run_SQL_Transformations
+          notebook_task:
+            notebook_path: workflows/Run_SQL_Outputs.ipynb
+            source: GIT
+          environment_key: Default
+        - task_key: Run_QA_Outputs
+          depends_on:
+            - task_key: Run_SQL_Outputs
+          notebook_task:
+            notebook_path: workflows/Run_QA_Outputs.ipynb
+            source: GIT
+          existing_cluster_id: 1007-195847-jncw3gz6
+        - task_key: QA_Dashboard
+          depends_on:
+            - task_key: Run_QA_Outputs
+            - task_key: Run_QA_Transformations
+          dashboard_task:
+            subscription:
+              attachment: {}
+            warehouse_id: 7fff1565ca4991c7
+            dashboard_id: 01f1c0c83b0a125a8c2b02d875f29778
+      git_source:
+        git_url: https://dfe-gov-uk.visualstudio.com/official-statistics-production/_git/absence_3term
+        git_provider: azureDevOpsServices
+        git_branch: SDT_pipelining
+      tags:
+        Company: Department for Education
+        Directorate: Technology Directorate (Saheel Sankriwala)
+        Division: ADA Support Team
+        Group: Operations and Infrastructure Group (Jane Cunliffe)
+        Owner: matthew3.robinson@education.gov.uk
+        Team: ADA Support Team
+        Unit: ADA Support Team
+      queue:
+        enabled: true
+      parameters:
+        - name: term
+          default: 3-term
+        - name: year
+          default: "2026"
+        - name: DATABRICKS_SERVER_HOSTNAME
+          default: adb-5037484389568426.6.azuredatabricks.net
+        - name: DATABRICKS_HTTP_PATH
+          default: /sql/1.0/warehouses/493930fe901bfc5c
+      environments:
+        - environment_key: Default
+          spec:
+            environment_version: "6"
+      performance_target: PERFORMANCE_OPTIMIZED
+```
+
+Create job, edit as YAML, save, then job is created:
+
+![](/images/absence-databricks-pipeline.png)
+
+Important things to note in job setup:
+- Job setup to use git branch rather than local repository
+- Git source (repo), provider, and branch
+- Parameters and defaults
+- existing_cluster_id needs to be a personal compute cluster as we're using R for the QA
+
+One the job is set up the structure and organisation of the notebooks in the pipeline is clear (although this is also detailed in the guidance document)
+
+
+Setup notebooks
+- Details of setup, widgets to set the year, term, to determine the code to run, e.g. this stuff:
+``` {py}
+transform_files = dbutils.fs.ls(f"{workspace}/../SQL/{term}/SQL_transformations/")
+output_files = dbutils.fs.ls(f"{workspace}/../SQL/{term}/SQL_outputs/")
+
+
+dbutils.jobs.taskValues.set(key = "transform_files", value = transform_files)
+dbutils.jobs.taskValues.set(key = "output_files", value = output_files)
+```
+
+- Maybe also include some details here of how widgets can be used to alter the code itself, e.g. some of Jay's examples
+- Set up clusters this is run at the beginning of each of the notebooks that run the SQL code?
+
+Run code notebooks
+- This is p straightforward, but automated, what bits do you need to include though
+
+QA notebooks
+
+QA Dashboard
+
+
+
+
+
+
+
+- Moved all variable inputs into views
+- Data processing code, feeds into final outputs creation
+- Widget to define specifics
+- Python code to define widgets etc
+- Workflow, setup
+- Integrated quality assurance
+
+Databricks 
+
+Key aspects of the Absence data production and QA thing
+
+Fundamentals
+- Reusable codebase, reduced duplication etc
+- Widgets to adapt variables
+- Using views etc to hold the variables, and transformation scripts that use placeholder type names
+- 
+

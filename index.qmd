@@ -146,6 +146,9 @@ We hope it can prove a useful community driven resource for everyone from the mo
 [Use Databricks with Git](ADA/git_databricks.html)
 - Guidance for connecting Databricks to Git repositories
 
+[Example processes in databricks](ADA/databricks_exemplars.html)
+- Guidance for connecting Databricks to Git repositories
+
 ## Contact us
 
 Our mailbox is always monitored and is available for anyone in DfE to ask questions about statistics, whether that is about RAP, building dashboards, coding support, learning and development or statistics publications.
