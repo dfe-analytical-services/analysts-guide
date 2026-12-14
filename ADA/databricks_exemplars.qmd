@@ -21,6 +21,8 @@ To provide analysts with guidance on establishing or migrating an analytical pro
 
 ## ... data processing and quality assurance using databricks workflows
 
+The guidance below is based around a data processing pipeline used for the termly Absence publication. The full exemplar process, from which the code snippets below are taken, can be found here for reference (link, assuming all fine with Emma).
+
 Here we provide an example of a data processing pipeline for a statistical publication that has been migrated to databricks. The original process involved manually updating and running a large number of SQL files to produce the outputs etc.
 
 During the migration process, steps were taken to simplify and automate the process. (Is this stuff actually relevant?)
@@ -36,42 +38,10 @@ Key principles for exemplar process:
 - Simplify code, this is often a good time to take a look at old processes and make improvements lol
 - Deduplicate code etc, variable change stuff, views etc
 
-### 2: Using widgets to encode variables
-- Widgets can be used to define variables that are used throughout your code. This can include variable names, filepaths, [check Jay's code], anything else?
-- Widgets can be defined using python code (show example), different types, set defaults
-- Here we have used widgets to define the folder that the code is run from, etc
-- Another example of widgets being used to define the actual code that is being run (Jay's code)
+### 2: Jobs and Pipelines (maybe this goes after the python / notebooks bit? kinda non-chronological at the moment)
 
-- Widgets
+Including this here for context of the structure of the pipeline, however you would likely produce the Job/Pipeline after writing up all the notebooks (basically the picture is useful, but maybe just include that and mention that it'll be covered later)
 
-- The first thing that we want to do as part of our workflow is set up any parameters that we will use throughout the pipeline. In databricks, we can do this using 'widgets'. Here we have used widgets to define the 'term' variable (diff code for diff terms etc). This is set up in the Set_Up_Parameters notebook at the very beginning of the job.
-- Here we create the widget using a python cell, using the dbutils functions?
-- dropdown specifies the type of widget
-- The first argument is the name of the widget
-- The second argument is the default
-- The third argument is a list of options
-- The fourth argument is ???
-``` {py}
-dbutils.widgets.dropdown("term", "1-term", ["1-term", "2-term", "3-term"], "Select Term")
-```
-
-- e.g. this stuff to use the `{term}` widget to specify which folder we want to take files from:
-``` {py}
-transform_files = dbutils.fs.ls(f"{workspace}/../SQL/{term}/SQL_transformations/")
-output_files = dbutils.fs.ls(f"{workspace}/../SQL/{term}/SQL_outputs/")
-
-
-dbutils.jobs.taskValues.set(key = "transform_files", value = transform_files)
-dbutils.jobs.taskValues.set(key = "output_files", value = output_files)
-```
-
-- Widgets can also be used to alter the code itself run
-``` {py}
-Jays code
-```
-
-
-### 3: Jobs and Pipelines
 - Jobs and Pipelines are created and run from the Jobs and Pipelines section in databricks (pic)
 - Jobs and Pipelines are specific to your account (?), and are not located in the repository, so will not immediately show up when a colleague clones the repo.
 - There are several ways that you can reproducibly set up a Databricks Job (i.e. without having to manually create all tasks individually). Analysts Guide covers some, including via notebooks. Here, we include the YAML file, which can be copied and pasted. Regardless of how you set up the job initially (if using a notebook, or set up using the user interface), it is possible to get the YAML file encoding the job by selecting the job and clicking the three dots, followed by 'Edit as YAML' (include a pic here), which can then be copied to set up in another users account.
@@ -90,6 +60,55 @@ Personal Compute required to run R code
 - Only need to use existing cluster id since we're running R code as part of the QA.
 - existing_cluster_id needs to be a personal compute cluster as we're using R for the QA
 - How to get this: to get the cluster ID for a compute, to include in the YAML (as this is specific to your account). (also probs add to the absence guidance)
+
+### 3: Using notebooks to structure the pipeline
+
+While the data processing code remains written in SQL, the pipeline itself relies on notebooks to control the execution. Notebooks are used to set up workspace and parameters, identify the relevant SQL code to run, run the code, and perform quality assurance.
+
+#### A little python goes a long way... 
+While you can create a databricks job that 
+
+#### 3.1: dbutils
+
+#### 3.1: Key Value pairs type stuff
+
+
+#### 3.1: Using widgets to encode variables
+- Widgets can be used to define variables that are used throughout your code. This can include variable names, filepaths, [check Jay's code], anything else?
+- Widgets can be defined using python code (show example), different types, set defaults
+- Here we have used widgets to define the folder that the code is run from, etc
+- Another example of widgets being used to define the actual code that is being run (Jay's code)
+
+- Widgets
+
+- The first thing that we want to do as part of our workflow is set up any parameters that we will use throughout the pipeline. In databricks, we can do this using 'widgets'. Here we have used widgets to define the 'term' variable (diff code for diff terms etc). This is set up in the Set_Up_Parameters notebook at the very beginning of the job.
+- Here we create the widget using a python cell, using the dbutils functions?
+- dropdown specifies the type of widget
+- The first argument is the name of the widget
+- The second argument is the default
+- The third argument is a list of options
+- The fourth, and optional, argument is a label shown when the widget is empty
+``` {py}
+dbutils.widgets.dropdown("term", "1-term", ["1-term", "2-term", "3-term"], "Select Term")
+```
+
+- Note that you can also create widgets using other languages, such as SQL and R (provide example below), though python I think has the most functionality and, unlike R, can be run on serverless. Also link to [databricks page on widgets](https://docs.databricks.com/aws/en/notebooks/widgets?)
+
+- e.g. this stuff to use the `{term}` widget to specify which folder we want to take files from:
+``` {py}
+transform_files = dbutils.fs.ls(f"{workspace}/../SQL/{term}/SQL_transformations/")
+output_files = dbutils.fs.ls(f"{workspace}/../SQL/{term}/SQL_outputs/")
+
+
+dbutils.jobs.taskValues.set(key = "transform_files", value = transform_files)
+dbutils.jobs.taskValues.set(key = "output_files", value = output_files)
+```
+
+- Widgets can also be used to alter the code itself run (python as a wrapper)
+``` {py}
+Jays code
+```
+
 
 ### 4: Integrated quality assurance
 - In addition to running the data processing code, it is usually a good idea to incorporate quality assurance into your pipeline. You can set up quality assurance as another task in your Databricks job, which runs following successful completion of the data processing code.
